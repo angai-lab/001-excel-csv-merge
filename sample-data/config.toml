@@ -1,0 +1,65 @@
+# ことり文具店(架空)の月次売上をまとめる設定。
+# 自分の業務に合わせるときは、[[columns]] の aliases に「実際のファイルの見出し」を足します。
+
+[target]
+month = "2026-11"        # 対象年月。実行時に --month 2026-12 で上書きできます
+date_column = "date"     # 対象年月の判定に使う列(下の key)
+
+[input]
+dir = "input"            # この設定ファイルから見た入力フォルダ
+max_file_mb = 20
+encodings = ["utf-8-sig", "cp932"]   # 上から順に試します(cp932 = Shift_JIS)
+
+[output]
+dir = "out"              # out/<対象年月>/ に結果が出ます
+
+# 取り込む列。key=内部の名前、label=出力の見出し、aliases=各ファイルでの呼び名
+[[columns]]
+key = "date"
+label = "日付"
+aliases = ["売上日", "取引日"]
+type = "date"
+required = true
+
+[[columns]]
+key = "store"
+label = "店舗"
+aliases = ["拠点", "店舗名"]
+type = "text"
+required = true
+
+[[columns]]
+key = "slip_no"
+label = "伝票番号"
+aliases = ["伝票No"]
+type = "text"
+required = true
+
+[[columns]]
+key = "category"
+label = "商品区分"
+aliases = ["区分"]
+type = "text"
+required = true
+
+[[columns]]
+key = "amount"
+label = "金額"
+aliases = ["売上金額", "税込金額"]
+type = "amount"
+required = true
+
+[[columns]]
+key = "note"
+label = "備考"
+aliases = ["メモ"]
+type = "text"
+required = false
+
+[duplicates]
+key = ["store", "slip_no"]   # この組み合わせが同じ行は「重複」として隔離します
+policy = "isolate"           # isolate=どれも採用しない(既定) / first=最初の1件だけ採用
+
+[summary]
+group_by = ["store", "category"]
+amount = "amount"
