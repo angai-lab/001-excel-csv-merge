@@ -50,10 +50,10 @@ $ python -m pytest -q
 | 環境 | 結果 |
 |---|---|
 | macOS 27.2.1 / Python 3.15.0 | 上記のとおり確認 |
-| Windows | **未実施** |
-| Linux | **未実施** |
-| Python 3.11〜3.14 | **未実施**(`requires-python >= 3.11` は `tomllib` の要件から決めたもので、動作確認ではない) |
-| GitHub Actions での自動テスト | **未実施**(設定ファイルは追って追加) |
+| GitHub Actions(`.github/workflows/test.yml`)2026-12-05 | **合格**。Windows・macOS・Linux × Python 3.11 / 3.13 の6通りすべて。Windows は 72 passed, 1 skipped(シンボリックリンクのテストは Windows では権限が要るため意図して飛ばす)、ほかは 73 passed。[実行記録](https://github.com/angai-lab/001-excel-csv-merge/actions/runs/47485973588) |
+| Windows | 自動テストは上のとおり合格。README の手順を人が通す確認(A10)は**未実施** |
+| Linux | 自動テストは上のとおり合格 |
+| Python 3.12 / 3.14 | **未実施**(3.11・3.13・3.15.0 では合格) |
 | 出力を Excel / LibreOffice で開いての目視 | **未実施**(openpyxl で読み戻して内容を確認) |
 
 ## 性能・計測

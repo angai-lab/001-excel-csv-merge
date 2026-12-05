@@ -28,7 +28,7 @@ cd sample-data && python -m monthly_merge
 
 **向いていない場面** — `.xls`(古い形式)やパスワード付きのブック、結合セルや複数の表が混ざったシートが元データになっている(読めません)。
 
-**確かめた範囲** — 自動テストは macOS・Python 3.15.0 で合格。Windows では試していません。くわしくは[制約・未検証事項](#制約未検証事項)。
+**確かめた範囲** — 自動テストは macOS・Python 3.15.0 で合格。GitHub Actions でも Windows・macOS・Linux × Python 3.11 / 3.13 で合格。Windows で README の手順を人が通す確認はしていません。くわしくは[制約・未検証事項](#制約未検証事項)。
 
 ## これは何か
 
@@ -159,7 +159,7 @@ Claude Code でこのツールを作った過程(つまずきと直し方、人�
 
 ## 制約・未検証事項
 
-- Windows での実行手順は未検証です(Windows を含む自動テストの設定は、追って追加します)。
+- 自動テストは GitHub Actions(`.github/workflows/test.yml`)で Windows・macOS・Linux × Python 3.11 / 3.13 の6通りに合格しています。Windows で README の手順を人が通す確認は、まだしていません。
 - 手作業と比べた削減時間は測っていません。測り方は [docs/cost-benefit.md](docs/cost-benefit.md) に書きました。
 - 上限は1ファイル20MB・20万行です(設定で変えられます)。
 
