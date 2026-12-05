@@ -4,6 +4,32 @@
 > SOLUTION #001 / 記事: https://note.com/angai_lab/n/n15e71ad7fcc0
 > 次の回: #002 請求書の確認、案外ラクにできる。 https://github.com/angai-lab/002-three-way-match
 
+![まとめて、そろえて、集計する。](docs/images/flow.png)
+
+拠点や担当ごとに届く Excel と CSV を1つの表にそろえて、月次の集計表を作る道具です。読めなかった行は、理由を付けて人に返します。
+手元の PC だけで動きます。無料です(MIT License)。実行中に AI もインターネットも使いません。
+
+**試すだけなら3行です**(Python 3.11 以上)。
+
+```sh
+git clone https://github.com/angai-lab/001-excel-csv-merge.git && cd 001-excel-csv-merge
+python3 -m venv .venv && source .venv/bin/activate && python -m pip install .
+cd sample-data && python -m monthly_merge
+```
+
+| 知りたいこと | 読むところ |
+|---|---|
+| 自分の仕事に使えるか | この下の「向いている場面」と [できること / できないこと](#できること--できないこと) |
+| なぜ作ったか、順を追った使い方 | [記事(note)](https://note.com/angai_lab/n/n15e71ad7fcc0) |
+| 手順どおりに動かしたい | [動かす](#動かす) |
+| 設計と、どこまで確かめたか | [設計](#設計)、[docs/test-report.md](docs/test-report.md)、[制約・未検証事項](#制約未検証事項) |
+
+**向いている場面** — 毎月、形の少しずつ違う Excel や CSV が何本か届き、人が貼り合わせて集計している。
+
+**向いていない場面** — `.xls`(古い形式)やパスワード付きのブック、結合セルや複数の表が混ざったシートが元データになっている(読めません)。
+
+**確かめた範囲** — 自動テストは macOS・Python 3.15.0 で合格。Windows では試していません。くわしくは[制約・未検証事項](#制約未検証事項)。
+
 ## これは何か
 
 毎月、いくつもの拠点や担当から届く Excel と CSV を、1つの表にそろえて集計するための小さな道具です。
@@ -28,7 +54,7 @@
 
 ## 動かす
 
-必要なもの: Python 3.11 以上。
+必要なもの: Python 3.11 以上(`python3 --version` で確かめられます)。
 
 ```sh
 # 1. 取得して、フォルダに入る
@@ -37,13 +63,15 @@ cd 001-excel-csv-merge
 
 # 2. 専用の環境を作って、道具を入れる
 python3 -m venv .venv
-source .venv/bin/activate          # Windows は  .venv\Scripts\activate
+source .venv/bin/activate          # Windows は  .venv\Scripts\activate (Windows は未検証です)
 python -m pip install .
 
-# 3. 架空のサンプルで実行する
+# 3. 環境を有効にしたまま、架空のサンプルで実行する
 cd sample-data
 python -m monthly_merge
 ```
+
+git を使わない場合は、このページの上のほうにある緑の「Code」→「Download ZIP」で取得し、展開したフォルダで 2 から始めてください。
 
 次のように表示されれば成功です。
 
