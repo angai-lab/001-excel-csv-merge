@@ -2,7 +2,7 @@
 
 > 案外。 / ANGAI. — 複雑な仕事を、シンプルに。
 > SOLUTION #001 / 記事: https://note.com/angai_lab/n/n15e71ad7fcc0
-> 次の回: #002 月600行の請求書、590行は合っている。AIは入口の1か所だけ https://github.com/angai-lab/002-three-way-match
+> 次の回: #002 請求書チェックの依頼をAIで解く。発注・納品と突き合わせる https://github.com/angai-lab/002-three-way-match
 
 ![まとめて、そろえて、集計する。](docs/images/flow.png)
 
