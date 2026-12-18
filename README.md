@@ -6,7 +6,7 @@
 
 ![まとめて、そろえて、集計する。](docs/images/flow.png)
 
-拠点や担当ごとに届く Excel と CSV を1つの表にそろえて、月次の集計表を作る道具です。読めなかった行は、理由を付けて人に返します。
+拠点や担当ごとに届く Excel と CSV を1つの表にそろえて、月次の集計表を作るツールです。読めなかった行は、理由を付けて人に返します。
 手元の PC だけで動きます。無料です(MIT License)。実行中に AI もインターネットも使いません。
 
 **試すだけなら3行です**(Python 3.11 以上)。
@@ -32,7 +32,7 @@ cd sample-data && python -m monthly_merge
 
 ## これは何か
 
-毎月、いくつもの拠点や担当から届く Excel と CSV を、1つの表にそろえて集計するための小さな道具です。
+毎月、いくつもの拠点や担当から届く Excel と CSV を、1つの表にそろえて集計するための小さなツールです。
 列の名前や日付の書き方がファイルごとに違っていても、設定に書いた対応表に従ってそろえます。
 読めなかった行は黙って捨てず、「どのファイルの何行目が、なぜ読めなかったか」を一覧にします。
 
@@ -61,7 +61,7 @@ cd sample-data && python -m monthly_merge
 git clone https://github.com/angai-lab/001-excel-csv-merge.git
 cd 001-excel-csv-merge
 
-# 2. 専用の環境を作って、道具を入れる
+# 2. 専用の環境を作って、ツールを入れる
 python3 -m venv .venv
 source .venv/bin/activate          # Windows は  .venv\Scripts\activate (Windows は未検証です)
 python -m pip install .
