@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "monthly-merge"
-version = "0.1.2"
+version = "0.1.3"
 description = "複数のExcel/CSVを1つにそろえて月次集計するローカルツール"
 requires-python = ">=3.11"
 # defusedxml: 入れておくと openpyxl が自動で使い、細工されたXML(巨大展開攻撃)からブックの読み込みを守る
