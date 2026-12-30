@@ -67,6 +67,110 @@ def test_a3_bad_rows_are_rejected_with_reasons(ws):
     assert total[-2:] == (1, 1000)
 
 
+# --- 列の数: 囲まれていないカンマでずれた行を、知らせずに取り込まない ------------------
+# ws.csv() は値を自動で引用符に囲むので、ここでは CSV の文字をそのまま書く
+
+def test_rows_wider_than_the_header_are_rejected(ws):
+    """囲まれていない 1,500 は 1 と 500 に割れる。1円として集計に入れず、理由を付けて返す。"""
+    (ws.input / "c.csv").write_text(
+        "売上日,店舗,伝票No,区分,売上金額,メモ\n"
+        "2026/11/1,見本店C,C-1,筆記具,1,500,午前着\n"
+        '2026/11/2,見本店C,C-2,画材,"1,500",\n'
+        "2026/11/3,見本店C,C-3,ノート,12,345,678\n"
+        "2026/11/4,見本店C,C-4,筆記具,1,500,\n"  # 備考が空なので、はみ出した分も空になる
+        "2026/11/5,見本店C,C-5,画材,12,345,678,\n",
+        encoding="utf-8",
+    )
+    assert ws.run() == 1
+    assert [(r["伝票番号"], r["金額"]) for r in ws.read("merged.csv")] == [("C-2", "1500")]
+    total = list(load_workbook(ws.out / "summary.xlsx")["集計"].iter_rows(values_only=True))[-1]
+    assert total[-2:] == (1, 1500)
+
+    rejected = ws.read("rejected.csv")
+    assert [r["行番号"] for r in rejected] == ["2", "4", "5", "6"]
+    assert {r["理由の種類"] for r in rejected} == {"列数超過"}
+    assert "見出し 6列、この行 7列" in rejected[0]["理由"] and "見出し 6列、この行 8列" in rejected[3]["理由"]
+    assert all("引用符で囲" in r["理由"] and "ほかの行" in r["理由"] for r in rejected)
+    assert "列数超過: 4件" in (ws.out / "run.log").read_text(encoding="utf-8")
+
+
+def test_comma_outside_the_amount_is_also_rejected(ws):
+    """品名のカンマでも列はずれる。単価の 120 を金額として取り込まず、「金額不正」など的外れな理由も付けない。"""
+    (ws.input / "a.csv").write_text(
+        "日付,店舗,伝票番号,商品区分,数量,単価,金額,備考\n"
+        "2026/11/5,本店,A-1,ボールペン, 黒,10,120,1200,\n"
+        "2026/11/5,本店,北,A-2,ノート,5,300,1500,\n"
+        "2026/11/5,本店,A-3,ノート,5,300,1500,\n",
+        encoding="utf-8",
+    )
+    assert ws.run() == 1
+    assert [(r["伝票番号"], r["金額"]) for r in ws.read("merged.csv")] == [("A-3", "1500")]
+    rejected = ws.read("rejected.csv")
+    assert [(r["行番号"], r["理由の種類"]) for r in rejected] == [("2", "列数超過"), ("3", "列数超過")]
+    assert not any("読めません" in r["理由"] for r in rejected)
+
+
+def test_rows_narrower_than_the_header_are_read_with_blanks(ws):
+    """行末の空欄が省かれただけの行は取り込む。必須の列まで足りなければ、空欄のときと同じ理由で除外する。"""
+    (ws.input / "a.csv").write_text(
+        "日付,店舗,伝票番号,商品区分,金額,備考\n"
+        "2026/11/5,本店,A-1,筆記具,980\n"
+        "2026/11/5,本店,A-2,筆記具\n",
+        encoding="utf-8",
+    )
+    assert ws.run() == 1
+    assert [(r["伝票番号"], r["金額"], r["備考"]) for r in ws.read("merged.csv")] == [("A-1", "980", "")]
+    assert [(r["行番号"], r["理由の種類"]) for r in ws.read("rejected.csv")] == [("3", "必須欠落")]
+
+
+def test_same_width_rows_are_accepted_as_they_are(ws):
+    """既知の限界。列の数が見出しと同じだと、割れた 1,500 と、880円・担当105 のような正しい行を見分けられない。"""
+    (ws.input / "a.csv").write_text(
+        "日付,店舗,伝票番号,商品区分,金額,担当コード\n2026/11/5,本店,A-1,筆記具,880,105\n", encoding="utf-8"
+    )
+    (ws.input / "b.csv").write_text(
+        "日付,店舗,伝票番号,商品区分,金額,備考\n2026/11/5,本店,B-1,筆記具,1,500\n", encoding="utf-8"
+    )
+    assert ws.run() == 0
+    assert [(r["伝票番号"], r["金額"], r["備考"]) for r in ws.read("merged.csv")] == [("A-1", "880", ""), ("B-1", "1", "500")]
+
+
+def test_blank_columns_in_the_header_count_as_columns(ws):
+    """見出しの右に空の列が付いた CSV は、その幅までを正しい行として読む。空の行は長くても読み飛ばす。"""
+    (ws.input / "a.csv").write_text(
+        "日付,店舗,伝票番号,商品区分,金額,備考,,\n"
+        "2026/11/5,本店,A-1,筆記具,1000,,,\n"
+        "2026/11/5,本店,A-2,筆記具,1,500,,,\n"
+        ",,,,,,,,,,\n",
+        encoding="utf-8",
+    )
+    assert ws.run() == 1
+    assert [(r["伝票番号"], r["金額"]) for r in ws.read("merged.csv")] == [("A-1", "1000")]
+    assert [(r["行番号"], r["理由の種類"]) for r in ws.read("rejected.csv")] == [("3", "列数超過")]
+
+
+def test_xlsx_cells_outside_the_header_do_not_reject_the_row(ws):
+    """Excel のセルは列の位置を持ち、カンマでは割れない。欄外のメモを理由に正しい行を除外しない。"""
+    import re
+    import zipfile
+
+    xlsx(ws.input / "a.xlsx", [[date(2026, 11, 2), "本店", "A-1", "筆記具", "1,500", None, "確認済み"]])
+    xlsx(ws.root / "b.xlsx", [[date(2026, 11, 2), "本店", "B-1", "筆記具", 1500, "急ぎ, 午前着", "確認済み"]])
+    # 表の幅の記録(dimension)が無いブックもある。openpyxl はそのとき、行ごとに違う長さで返す
+    with zipfile.ZipFile(ws.root / "b.xlsx") as src, zipfile.ZipFile(ws.input / "b.xlsx", "w") as dest:
+        for name in src.namelist():
+            data = src.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                data, removed = re.subn(rb"<dimension[^>]*/>", b"", data)
+                assert removed == 1
+            dest.writestr(name, data)
+
+    assert ws.run() == 0
+    assert [(r["伝票番号"], r["金額"], r["備考"]) for r in ws.read("merged.csv")] == [
+        ("A-1", "1500", ""), ("B-1", "1500", "急ぎ, 午前着"),
+    ]
+
+
 # --- A4: 重複は隔離し、勝手に合算しない ------------------------------------------------
 
 def test_a4_duplicates_are_isolated_across_files(ws):

@@ -118,13 +118,27 @@ def _category(col: Column) -> str:
     return {"date": "日付不正", "amount": "金額不正"}.get(col.type, "形式不正")
 
 
-def _process_rows(name: str, body, mapping: dict[str, int], cfg: Config, records, rejects) -> int:
+def _too_many_columns(width: int, actual: int) -> str:
+    return (
+        f"列の数が見出しより多い行です(見出し {width}列、この行 {actual}列)。"
+        "金額などの値にカンマが入っていて、引用符で囲まれていない可能性があります。"
+        "値を引用符で囲むか、値の中のカンマを外してください。同じファイルのほかの行も確かめてください。"
+    )
+
+
+def _process_rows(name: str, body, width: int, mapping: dict[str, int], cfg: Config, records, rejects) -> int:
     accepted = 0
     for rowno, row in body:
         raw = {
             key: ("" if idx >= len(row) or row[idx] is None else str(row[idx]))
             for key, idx in mapping.items()
         }
+        if len(row) > width:
+            # どの値がどの見出しのものか決められない。ずれた値のまま検証に進むと、1,500円が1円として通ったり
+            # 「金額が読めない」など的外れな理由が付いたりする。はみ出した分が空でも同じ(備考が空の行がそうなる)
+            rejects.append(Reject(name, rowno, "列数超過", _too_many_columns(width, len(row)), raw))
+            continue
+        # 列が少ない行は、行末の空欄が省かれただけのことがあるので、足りない列を空として読む
         values, problems = {}, []
         for col in cfg.columns:
             idx = mapping.get(col.key)
@@ -225,7 +239,7 @@ def run(cfg: Config) -> tuple[Result, dict[Path, str]]:
             rejects.append(Reject(path.name, None, "ファイル除外", str(e)))
             continue
         report.rows = len(body)
-        report.accepted = _process_rows(path.name, body, mapping, cfg, records, rejects)
+        report.accepted = _process_rows(path.name, body, len(header), mapping, cfg, records, rejects)
 
     records = _isolate_duplicates(records, rejects, cfg)
     accepted_by_file = Counter(r.file for r in records)

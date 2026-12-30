@@ -15,7 +15,10 @@ class FileRejected(Exception):
 
 
 def read_table(path: Path, data: bytes, cfg: Config) -> tuple[list, list[tuple[int, list]]]:
-    """(見出し, [(行番号, 値のリスト), ...]) を返す。行番号は見出しを1行目とした番号。"""
+    """(見出し, [(行番号, 値のリスト), ...]) を返す。行番号は見出しを1行目とした番号。
+
+    CSV の行が見出しより長いときは長いまま返す。値の中のカンマで列がずれた印になるため。
+    """
     suffix = path.suffix.lower()
     if suffix == ".csv":
         rows = _read_csv(data, cfg)
@@ -30,6 +33,10 @@ def read_table(path: Path, data: bytes, cfg: Config) -> tuple[list, list[tuple[i
         raise FileRejected("中身が空です。見出し行もありません。")
     header = numbered[0][1]
     body = [(n, r) for n, r in numbered[1:] if not all(_empty(v) for v in r)]
+    if suffix == ".xlsx":
+        # Excel のセルは列の位置を持つので、値の中のカンマで列はずれない。見出しより右にあるのは
+        # 欄外のメモや書式だけのセルで、それを理由に正しい行を落とさないよう見出しの幅で切る
+        body = [(n, r[: len(header)]) for n, r in body]
     return header, body
 
 
