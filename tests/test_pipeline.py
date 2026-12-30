@@ -171,6 +171,74 @@ def test_xlsx_cells_outside_the_header_do_not_reject_the_row(ws):
     ]
 
 
+# --- 引用符の対応: 閉じていない引用符に、続く行を飲み込ませない --------------------------
+# ここも ws.csv() を使わず、CSV の文字をそのまま書く
+
+QUOTE_HEADER = "日付,店舗,伝票番号,商品区分,金額,備考\n"
+
+
+def quote_file(ws, *lines, name="q.csv", header=QUOTE_HEADER):
+    (ws.input / name).write_text(header + "".join(line + "\n" for line in lines), encoding="utf-8")
+
+
+@pytest.mark.parametrize("lines, start", [
+    # 閉じ忘れが1つ: 続く行がファイルの終わりまで1つの値になる
+    (['2026-11-01,本店,Q-1,筆記具,1000,"午前着', "2026-11-02,本店,Q-2,筆記具,2000,", "2026-11-03,本店,Q-3,筆記具,3000,"], 2),
+    # 閉じ忘れの後ろに、正しく囲んだ値がある
+    (["2026-11-01,本店,Q-1,筆記具,1000,", '2026-11-02,本店,Q-2,筆記具,2000,"午前着', '2026-11-03,本店,Q-3,筆記具,"3,000",'], 3),
+    # 閉じ忘れがちょうど2つ: 対になるので、csv の誤りにはならない
+    (["2026-11-01,本店,Q-1,筆記具,1000,", '2026-11-02,本店,Q-2,筆記具,2000,"午前着', '2026-11-03,本店,Q-3,筆記具,3000,"', "2026-11-04,本店,Q-4,筆記具,4000,"], 3),
+    # ちょうど2つで、列の数が見出しを超える形
+    (['2026-11-01,"本店,Q-1,筆記具,1000,', '2026-11-02,本店",Q-2,筆記具,2000,,', "2026-11-03,本店,Q-3,筆記具,3000,"], 2),
+    # 最後の行の閉じ忘れ: 飲み込む行は無いが、値が途中で切れたのかどうか分からない
+    (["2026-11-01,本店,Q-1,筆記具,1000,", '2026-11-02,本店,Q-2,筆記具,2000,"午前着'], 3),
+    # 閉じた後ろに字が続く
+    (['2026-11-01,本店,Q-1,筆記具,"1,000"円,'], 2),
+])
+def test_unclosed_quotes_reject_the_file(ws, lines, start):
+    """どこで行が切れるか決められないので、読めた行も使わない。ほかのファイルは処理する。"""
+    quote_file(ws, *lines)
+    ws.csv("ok.csv", [row(slip="OK-1")])
+    assert ws.run() == 1
+    assert [r["伝票番号"] for r in ws.read("merged.csv")] == ["OK-1"]
+    rejected = ws.read("rejected.csv")
+    assert [(r["出所ファイル"], r["行番号"], r["理由の種類"]) for r in rejected] == [("q.csv", "", "ファイル除外")]
+    assert "引用符" in rejected[0]["理由"] and f"{start}行目から始まる行" in rejected[0]["理由"]
+
+
+def test_quote_in_the_header_rejects_the_file(ws):
+    quote_file(ws, "2026-11-01,本店,Q-1,筆記具,1000,", '2026-11-02,本店,Q-2,筆記具,2000,"',
+               header='日付,店舗,伝票番号,商品区分,金額,"備考\n')
+    ws.csv("ok.csv", [row(slip="OK-1")])
+    assert ws.run() == 1
+    assert "引用符" in ws.read("rejected.csv")[0]["理由"]
+
+
+def test_correctly_quoted_values_are_still_read(ws):
+    """正しい囲み(改行・カンマ・引用符の入った値)は止めない。注意も出さない。"""
+    ws.csv("a.csv", [
+        row(slip="A-1", note="1行目\n2行目\n3行目"),
+        row(slip="A-2", note="赤, 青, 黒, 緑, 白, 黄"),
+        row(slip="A-3", note='通称 "角"'),
+        row(slip="A-4", note="午前着, 要連絡\n担当へ"),
+        row(slip="A-5", amount="1,500"),
+    ])
+    assert ws.run() == 0
+    assert [(r["伝票番号"], r["金額"]) for r in ws.read("merged.csv")] == [
+        ("A-1", "1000"), ("A-2", "1000"), ("A-3", "1000"), ("A-4", "1000"), ("A-5", "1500"),
+    ]
+
+
+def test_quote_errors_do_not_leak_values(ws, capsys):
+    quote_file(ws, '2026-11-01,ひみつ商店,SECRET-1,筆記具,987654,"個人名 山田', "2026-11-02,ひみつ商店,SECRET-2,筆記具,1,")
+    ws.csv("ok.csv", [row()])
+    assert ws.run() == 1
+    said = capsys.readouterr()
+    text = said.out + said.err + "".join((ws.out / n).read_text(encoding="utf-8") for n in ("run.log", "run.json"))
+    for secret in ("SECRET", "ひみつ商店", "987654", "山田"):
+        assert secret not in text
+
+
 # --- A4: 重複は隔離し、勝手に合算しない ------------------------------------------------
 
 def test_a4_duplicates_are_isolated_across_files(ws):
