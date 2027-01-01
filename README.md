@@ -185,7 +185,7 @@ Claude Code でこのツールを作った過程(つまずきと直し方、人�
 
 ## 制約・未検証事項
 
-- 自動テストは GitHub Actions(`.github/workflows/test.yml`)で Windows・macOS・Linux × Python 3.11 / 3.13 の6通りに合格しています(0.1.0)。0.1.2 は Windows と Linux の4通りに合格し、macOS は未確認です。0.1.3 は macOS・Python 3.15.0 での合格だけです。Windows で README の手順を人が通す確認はまだしていません。
+- 自動テストは GitHub Actions(`.github/workflows/test.yml`)で Windows・macOS・Linux × Python 3.11 / 3.13 の6通りに合格しています(0.1.0)。0.1.3 は Windows と Linux の4通りに合格しました。macOS の2通りは GitHub 側の機械が足りず動かなかったため、手元の macOS・Python 3.15.0 でだけ合格を確かめています。Windows で README の手順を人が通す確認はまだしていません。
 - カンマが囲まれていない CSV でも、列の数が見出しを超えない行は見つけられません([使う前の注意](#使う前の注意))。
 - 手作業と比べた削減時間は測っていません。測り方は [docs/cost-benefit.md](docs/cost-benefit.md) に書きました。
 - 上限は1ファイル20MB・20万行です(設定で変えられます)。
